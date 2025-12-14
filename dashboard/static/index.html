@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Intelligent LLM Gateway - Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: #333;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+        }
+        
+        .header {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .header h1 {
+            color: #667eea;
+            font-size: 2.5em;
+        }
+        
+        .status {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+        
+        .status-indicator {
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #4ade80;
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .card {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+        
+        .card h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.2em;
+        }
+        
+        .stat-value {
+            font-size: 2.5em;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 5px;
+        }
+        
+        .stat-label {
+            color: #666;
+            font-size: 0.9em;
+        }
+        
+        .chart-container {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            margin-bottom: 20px;
+            height: 400px;
+        }
+        
+        .requests-table {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            overflow-x: auto;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        th, td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+        
+        th {
+            background: #f8f9fa;
+            color: #667eea;
+            font-weight: 600;
+        }
+        
+        tr:hover {
+            background: #f8f9fa;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 0.85em;
+            font-weight: 600;
+        }
+        
+        .badge-success {
+            background: #d1fae5;
+            color: #065f46;
+        }
+        
+        .badge-warning {
+            background: #fef3c7;
+            color: #92400e;
+        }
+        
+        .badge-danger {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div>
+                <h1>🚀 Intelligent LLM Gateway</h1>
+                <p style="color: #666; margin-top: 5px;">Real-Time Monitoring Dashboard</p>
+            </div>
+            <div class="status">
+                <div class="status-indicator"></div>
+                <span id="status-text">Live</span>
+            </div>
+        </div>
+        
+        <div class="grid">
+            <div class="card">
+                <h3>Total Requests</h3>
+                <div class="stat-value" id="total-requests">0</div>
+                <div class="stat-label">All time</div>
+            </div>
+            
+            <div class="card">
+                <h3>Total Cost</h3>
+                <div class="stat-value" id="total-cost">$0.00</div>
+                <div class="stat-label">Savings: <span id="savings">0%</span></div>
+            </div>
+            
+            <div class="card">
+                <h3>Total Tokens</h3>
+                <div class="stat-value" id="total-tokens">0</div>
+                <div class="stat-label">Processed</div>
+            </div>
+            
+            <div class="card">
+                <h3>Cache Hit Rate</h3>
+                <div class="stat-value" id="cache-hit-rate">0%</div>
+                <div class="stat-label">Efficiency</div>
+            </div>
+            
+            <div class="card">
+                <h3>Avg Latency</h3>
+                <div class="stat-value" id="avg-latency">0ms</div>
+                <div class="stat-label">Response time</div>
+            </div>
+            
+            <div class="card">
+                <h3>Active Providers</h3>
+                <div class="stat-value" id="active-providers">0</div>
+                <div class="stat-label">Available</div>
+            </div>
+        </div>
+        
+        <div class="chart-container">
+            <h3 style="margin-bottom: 20px; color: #667eea;">Cost Trends</h3>
+            <canvas id="cost-chart"></canvas>
+        </div>
+        
+        <div class="chart-container">
+            <h3 style="margin-bottom: 20px; color: #667eea;">Request Volume</h3>
+            <canvas id="requests-chart"></canvas>
+        </div>
+        
+        <div class="requests-table">
+            <h3 style="margin-bottom: 20px; color: #667eea;">Recent Requests</h3>
+            <table id="requests-table">
+                <thead>
+                    <tr>
+                        <th>Time</th>
+                        <th>Query</th>
+                        <th>Model</th>
+                        <th>Provider</th>
+                        <th>Complexity</th>
+                        <th>Cost</th>
+                        <th>Latency</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody id="requests-tbody">
+                    <tr>
+                        <td colspan="8" class="loading">Loading...</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+    
+    <script>
+        const API_BASE = window.location.origin;
+        let costChart, requestsChart;
+        let costData = [];
+        let requestsData = [];
+        
+        // Initialize charts
+        function initCharts() {
+            const costCtx = document.getElementById('cost-chart').getContext('2d');
+            costChart = new Chart(costCtx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Cost ($)',
+                        data: [],
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+            
+            const requestsCtx = document.getElementById('requests-chart').getContext('2d');
+            requestsChart = new Chart(requestsCtx, {
+                type: 'bar',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Requests',
+                        data: [],
+                        backgroundColor: '#764ba2',
+                        borderRadius: 5
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+        
+        // Fetch stats
+        async function fetchStats() {
+            try {
+                const stats = await api.getStats();
+                
+                document.getElementById('total-requests').textContent = stats.total_requests.toLocaleString();
+                document.getElementById('total-cost').textContent = `$${stats.total_cost.toFixed(2)}`;
+                document.getElementById('total-tokens').textContent = stats.total_tokens.toLocaleString();
+                document.getElementById('savings').textContent = `${stats.savings_percentage.toFixed(1)}%`;
+                
+                // Update cost chart
+                const now = new Date().toLocaleTimeString();
+                costData.push({time: now, cost: stats.total_cost});
+                if (costData.length > 20) costData.shift();
+                
+                costChart.data.labels = costData.map(d => d.time);
+                costChart.data.datasets[0].data = costData.map(d => d.cost);
+                costChart.update();
+                
+            } catch (error) {
+                console.error('Error fetching stats:', error);
+            }
+        }
+        
+        // Fetch providers
+        async function fetchProviders() {
+            try {
+                const data = await api.getProviders();
+                const providers = Object.values(data.providers || {});
+                const active = providers.filter(p => p.available).length;
+                document.getElementById('active-providers').textContent = active;
+            } catch (error) {
+                console.error('Error fetching providers:', error);
+            }
+        }
+        
+        // Fetch recent requests
+        async function fetchRecentRequests() {
+            try {
+                const response = await fetch(`${window.location.origin}/v1/requests/recent?limit=20`);
+                const data = await response.json();
+                const requests = data.requests || [];
+                
+                const tbody = document.getElementById('requests-tbody');
+                if (requests.length === 0) {
+                    tbody.innerHTML = '<tr><td colspan="8" style="text-align: center; color: #666;">No recent requests</td></tr>';
+                    return;
+                }
+                
+                tbody.innerHTML = requests.map(req => {
+                    const date = new Date(req.created_at);
+                    const timeStr = date.toLocaleTimeString();
+                    const complexityBadge = req.complexity_level === 'complex' ? 'badge-danger' : 
+                                          req.complexity_level === 'medium' ? 'badge-warning' : 'badge-success';
+                    const cachedBadge = req.cached ? '<span class="badge badge-success">Cached</span>' : '';
+                    
+                    return `
+                        <tr>
+                            <td>${timeStr}</td>
+                            <td>${req.query}</td>
+                            <td>${req.model}</td>
+                            <td>${req.provider}</td>
+                            <td><span class="badge ${complexityBadge}">${req.complexity_level}</span></td>
+                            <td>$${req.cost.toFixed(4)}</td>
+                            <td>${Math.round(req.latency_ms)}ms</td>
+                            <td>${cachedBadge}</td>
+                        </tr>
+                    `;
+                }).join('');
+            } catch (error) {
+                console.error('Error fetching recent requests:', error);
+            }
+        }
+        
+        // Update cache hit rate
+        async function updateCacheHitRate() {
+            try {
+                const response = await fetch(`${window.location.origin}/v1/metrics/cache`);
+                const data = await response.json();
+                // Would need actual cache hit/miss counts from metrics
+                document.getElementById('cache-hit-rate').textContent = data.cache_enabled ? 'Active' : 'Disabled';
+            } catch (error) {
+                document.getElementById('cache-hit-rate').textContent = 'N/A';
+            }
+        }
+        
+        // Update average latency
+        async function updateAvgLatency() {
+            try {
+                const stats = await api.getStats();
+                // Calculate average from recent requests
+                const response = await fetch(`${window.location.origin}/v1/requests/recent?limit=100`);
+                const data = await response.json();
+                const requests = data.requests || [];
+                
+                if (requests.length > 0) {
+                    const avgLatency = requests.reduce((sum, r) => sum + r.latency_ms, 0) / requests.length;
+                    document.getElementById('avg-latency').textContent = `${Math.round(avgLatency)}ms`;
+                } else {
+                    document.getElementById('avg-latency').textContent = 'N/A';
+                }
+            } catch (error) {
+                document.getElementById('avg-latency').textContent = 'N/A';
+            }
+        }
+        
+        // Initialize
+        initCharts();
+        fetchStats();
+        fetchProviders();
+        fetchRecentRequests();
+        updateCacheHitRate();
+        updateAvgLatency();
+        
+        // Update every 5 seconds
+        setInterval(() => {
+            fetchStats();
+            fetchProviders();
+            fetchRecentRequests();
+            updateAvgLatency();
+        }, 5000);
+    </script>
+</body>
+</html>
+
